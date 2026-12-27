@@ -2,7 +2,15 @@ namespace TerrariumController.Models;
 
 public sealed class Settings
 {
+    public const int MaxSensorNameLength = 64;
+
     public int Id { get; set; } = 1;
+
+    public string Sensor1Name { get; set; } = "Nest 1";
+
+    public string Sensor2Name { get; set; } = "Nest 2";
+
+    public string Sensor3Name { get; set; } = "Arena";
 
     public decimal Sensor1TemperatureThresholdC { get; set; } = 29;
 
@@ -10,7 +18,23 @@ public sealed class Settings
 
     public decimal Sensor3TemperatureThresholdC { get; set; } = 29;
 
-    public decimal Sensor1HumidityThresholdPercent { get; set; } = 60;
+    public bool Sensor1HumidityWarningEnabled { get; set; } = true;
+
+    public decimal Sensor1HumidityMinPercent { get; set; } = 50;
+
+    public decimal Sensor1HumidityMaxPercent { get; set; } = 70;
+
+    public bool Sensor2HumidityWarningEnabled { get; set; }
+
+    public decimal Sensor2HumidityMinPercent { get; set; } = 50;
+
+    public decimal Sensor2HumidityMaxPercent { get; set; } = 70;
+
+    public bool Sensor3HumidityWarningEnabled { get; set; }
+
+    public decimal Sensor3HumidityMinPercent { get; set; } = 50;
+
+    public decimal Sensor3HumidityMaxPercent { get; set; } = 70;
 
     public int Sensor1GpioBcm { get; set; } = 23;
 
@@ -36,6 +60,7 @@ public sealed class Settings
 
     public int RetentionMonths { get; set; } = 12;
 
+    // Retained for compatibility with existing databases; the camera service uses its own configuration.
     public int CameraWidth { get; set; } = 1920;
 
     public int CameraHeight { get; set; } = 1080;
@@ -51,10 +76,6 @@ public sealed class Settings
     public bool UseMockRelays { get; set; } = true;
 
     public decimal HysteresisC { get; set; } = 1;
-
-    public int HumidityPulseSeconds { get; set; } = 1;
-
-    public int HumidityLockoutHours { get; set; } = 6;
 
     public static Settings CreateDefault() => new();
 }

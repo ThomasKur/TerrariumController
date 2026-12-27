@@ -19,7 +19,6 @@ builder.Services.AddScoped<ISensorService, SensorService>();
 builder.Services.AddScoped<IRelayService, RelayService>();
 builder.Services.AddScoped<ILoggingService, LoggingService>();
 builder.Services.AddScoped<ISchedulerService, SchedulerService>();
-builder.Services.AddScoped<IHumidityService, HumidityService>();
 builder.Services.AddScoped<ICameraService, CameraService>();
 builder.Services.AddHostedService<ControlBackgroundService>();
 
@@ -28,7 +27,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    dbContext.Database.EnsureCreated();
+    await DatabaseInitializer.InitializeAsync(dbContext);
 }
 
 if (!app.Environment.IsDevelopment())

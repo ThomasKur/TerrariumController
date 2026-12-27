@@ -1,11 +1,12 @@
 # Terrarium Controller
 
-Raspberry Pi project that controls lighting and heating devices in a terrarium. The Raspberry Pi reads 1–3 DHT22 temperature/humidity sensors and uses them to drive relays 1–3 when the temperature falls below a user-defined threshold (default 29°C). Sensor 1 is for "Nest 1", Sensor 2 is for "Nest 2", and Sensor 3 is for the "Arena". Sensor 1 includes a second slider that defines a humidity threshold; if humidity falls below this value, Relay 5 switches on for 1 second and then stays locked out for 6 hours so humidity can recover. Thresholds are adjustable via a slider in the UI, with a 1°C hysteresis to reduce rapid on/off switching.
+Raspberry Pi project that controls lighting and heating devices in a terrarium. The Pico reads 1–3 DHT22 temperature/humidity sensors and sends readings to the Raspberry Pi over UART. The app uses temperature readings to control Shelly Power Strip 4 Gen4 outlets for relays 1–3 when temperatures fall below user-defined thresholds (default 29°C). Sensor names are configurable and default to "Nest 1", "Nest 2", and "Arena". A 1°C hysteresis reduces rapid on/off switching. Relay 4 provides a configurable daylight schedule. Humidity is displayed for all sensors and can produce an out-of-range warning per sensor; humidity does not control any relay.
 
 The control panel presents two rows of controls:
 
-- Row 1: per-sensor live temperature and humidity plus a threshold slider to control the assigned relay.
-- Row 2: three controls — (1) a scheduler for relay 4 (daylight simulation on/off times), (2) a live camera feed, and (3) a settings toggle.
+- Row 1: per-sensor live temperature, humidity, relay state, and the saved temperature threshold. Configure thresholds on the Settings page. Enabled humidity warnings appear when the reading is outside that sensor's configured range.
+- Navigation: daylight status (sun when Relay 4 is on, moon when it is off). Configure daylight on/off times on the Settings page.
+- Row 2: a chart of hourly temperature snapshots from the last 72 hours and a live camera feed. Missing readings leave gaps in the chart. Select the feed for a larger camera view with digital zoom and scrolling.
 
 ## Logging
 
@@ -13,56 +14,42 @@ Logging records all relay state changes with the sensor values that triggered th
 
 ## Setup
 
-Initial setup configures the application to run on a Raspberry Pi with GPIO and camera support. Optional kiosk mode auto-starts the app in full-screen Chromium. The installer sets up GPIO libraries and rpicam-apps for live MJPEG camera streaming via Python HTTP server. See [Deployment](#deployment) section below.
+Initial setup configures the application to run on a Raspberry Pi with Pico UART input, Shelly outlet control, and camera support. Optional kiosk mode auto-starts the app in full-screen Chromium. The camera uses Raspberry Pi Camera Module 3 with the installed camera streaming service. See [Deployment](#deployment) below.
 
 Camera compatibility note: the current `terrarium-camera` service is known to run reliably on Raspberry Pi 3 class hardware, while Raspberry Pi 5 deployments can show intermittent startup/stream stability issues depending on camera stack and firmware state.
+
+The default camera URL is `http://localhost:8080`. When the dashboard is opened from another device, the browser uses the dashboard's hostname instead of `localhost`. The camera service serves MJPEG to multiple viewers. Custom non-loopback camera URLs are used unchanged.
 
 ## Required Parts
 
 * 1 x Raspberry Pi (5 or later recommended)
 * 1 x Raspberry Pi Touch Screen (or use browser access)
-* 1 x [PiRelay 6](https://www.pi-shop.ch/pirelay-6)
-* 3 x [SEN-DHT22] connected to Raspberry Pico which is connected to Raspberry Pi via UART(https://www.bastelgarage.ch/dht22-temperature-and-humidity-sensor)
+* 1 x Shelly Power Strip 4 Gen4
+* 3 x [SEN-DHT22](https://www.bastelgarage.ch/dht22-temperature-and-humidity-sensor) connected to the Raspberry Pico
 * 1 x [Original Raspberry Pi Camera Module 3](https://www.pi-shop.ch/raspberry-pi-camera-3-wide-noir)
 
-### PiRelay 6 Configuration
-
-Default relay-to-GPIO configuration (override in-app and persist to a config file in the install directory):
-
-| Relays | BOARD | BCM |
-| ------ | ----- | --- |
-| Relay 1 | 29 | GPIO 5 |
-| Relay 2 | 31 | GPIO 6 |
-| Relay 3 | 33 | GPIO 13 |
-| Relay 4 | 35 | GPIO 19 |
-| Relay 5 | 37 | GPIO 26 |
-| Relay 6 | 40 | GPIO 21 |
-
-## SEN-DHT22
-
-Sensors connect to GPIO 23/22/25. Controls for sensors with no data are disabled in the UI, and the corresponding relays remain off by default.
+The Raspberry Pi does not drive local relay GPIO. Power switching is provided by the Shelly strip. It has four outlets; configure outlet assignments for the installation without assuming the old PiRelay 6 GPIO mapping.
 
 ## Pico UART Sensor Wiring
 
-If you move DHT22 reads onto a Pico, the Raspberry Pi reads sensor frames from the Pico over UART instead of reading DHT22 timing directly.
+The Pico is deployed with the sensor polling source code. It reads the DHT22 sensors and sends newline-delimited JSON sensor frames to the Raspberry Pi over UART at 115200 baud. The Raspberry Pi does not read the DHT22 sensors directly.
 
 - Pico `GP0` TX -> Raspberry Pi UART RX, physical pin 10 (`GPIO15`, `/dev/serial0`)
-- Pico `GP1` RX -> Raspberry Pi UART TX, physical pin 8 (`GPIO14`) if you want two-way serial for diagnostics later
 - Pico `GND` -> Raspberry Pi `GND`
 - Keep the Pico UART at `3.3V` logic only; do not use `5V` serial adapters on Pi GPIO
-- The bundled Pico script in [PiSource/Pico/run.py](PiSource/Pico/run.py) uses UART0 at `115200` baud
+- The deployed Pico source is [PicoSource/main.py](PicoSource/main.py). It uses UART0 at `115200` baud and briefly flashes the onboard LED after each successful sensor read.
 
 Before deploying, make sure Raspberry Pi OS exposes the UART on `/dev/serial0` and disables the login shell on that serial port.
 
 ## Technology Stack
 
-- **Backend**: ASP.NET Core Blazor Server (.NET 10+)
+- **Backend**: ASP.NET Core Blazor Server targeting `net10.0`
 - **Database**: SQLite (local file in install directory)
-- **GPIO Control**: System.Device.Gpio + Iot.Device.DHTxx
-- **Camera Streaming**: MJPEG over HTTP as an idea, can be adjusted...
+- **Sensor Input**: JSON sensor frames over UART from the Pico
+- **Power Control**: Shelly Power Strip 4 Gen4
+- **Camera**: Raspberry Pi Camera Module 3 with MJPEG streaming
 - **Frontend**: Blazor Server (real-time updates via SignalR)
-- **HArdwareLibrary**: Create one library project whcih s used to read UART, control the relays.
-- **Use multithreading** to not block the WebUi or Hardware interactions or webcam display.
+- **Hardware Integration**: Keep sensor UART and Shelly outlet interactions asynchronous so they do not block the UI.
 
 ## Development
 
@@ -79,21 +66,22 @@ See [PicoSource](PicoSource) for development setup, build and instructions for t
 
 ### Installation Steps
 
-1. **Clone or copy this repository** to your Raspberry Pi:
-   ```bash
-   cd ~
-   git clone <repository-url> TerrariumController
-   cd TerrariumController/PiSource
+1. **Build the Pi package** on a computer with the .NET 10 SDK:
+   ```powershell
+   pwsh -File PiSource/install/build-for-pi.ps1
    ```
+   This creates `dist/terrarium-pi/` and `dist/terrarium-pi.zip`. The package is self-contained for 64-bit Raspberry Pi OS and includes the application and installer scripts.
 
-2. **Run the setup script** (requires sudo):
+2. **Copy the package folder** (or the ZIP archive) to the Raspberry Pi. If copied as a ZIP, extract it first so the `terrarium-pi` folder is available.
+
+3. **Install everything** from the copied folder:
    ```bash
-   cd install
+   cd terrarium-pi
    sudo bash setup.sh
    ```
-   This installs everything om the device including the prerequisites.
+   The installer installs the camera dependencies, creates the dedicated `terrarium` service user, installs the application and camera services, and starts them. A separate .NET runtime installation is not needed.
 
-3. **Verify it's running**:
+4. **Verify it's running**:
    ```bash
    sudo systemctl status terrarium
    sudo journalctl -u terrarium -f  # View logs
@@ -106,15 +94,13 @@ See [PicoSource](PicoSource) for development setup, build and instructions for t
 
 ### Configuration
 
-All settings are stored in SQLite and managed via the web UI:
-- **Thresholds**: Temperature thresholds for Relays 1-3 (default 29°C)
-- **Humidity Threshold**: Sensor 1 humidity threshold for Relay 5 (default 60%)
+Application settings are stored in SQLite and managed via the web UI:
+- **Thresholds**: Temperature thresholds for Relays 1-3 (default 29°C), adjustable on the Settings page
+- **Sensor names**: Set an individual name for each sensor on the Settings page
+- **Humidity warnings**: Enable or disable warnings independently per sensor and configure each sensor's minimum/maximum range (default 50-70%; enabled by default for Sensor 1 only). Humidity never triggers a relay.
 - **Schedules**: Daylight on/off times for Relay 4
-- **GPIO Map**: Customize relay-to-GPIO pin assignments (default PiRelay 6 mapping)
-- **Camera Params**: MJPEG stream resolution and framerate:
-  - `CAMERA_WIDTH=1920` (default, Full HD)
-  - `CAMERA_HEIGHT=1080` (default, Full HD)
-  - `CAMERA_FPS=15` (default)
+- **Shelly Outlets**: Configure outlet assignments for the installation; the strip has four outlets and does not use Raspberry Pi GPIO mappings
+- **Camera URL**: Configured on the Settings page. Camera resolution and frame rate are configured separately in the camera service, not in the web UI.
 - **Pico UART Sensor Input**: The installer writes these defaults:
    - `PicoUart__Enabled=true`
    - `PicoUart__Port=/dev/serial0`
@@ -122,6 +108,17 @@ All settings are stored in SQLite and managed via the web UI:
    - `PicoUart__ReadTimeoutSeconds=1.0`
    - `PicoUart__StaleAfterSeconds=20`
 - **Log Retention**: Delete entries older than N months (1-24, default 12)
+
+The camera service requests 2304 x 1296 at 20 FPS by default. This increases CPU and network load compared with 1920 x 1080 at 15 FPS; the achievable frame rate depends on the Pi and camera. To change it, run `sudo systemctl edit terrarium-camera` and add a service override, for example:
+
+```ini
+[Service]
+Environment=CAMERA_WIDTH=1920
+Environment=CAMERA_HEIGHT=1080
+Environment=CAMERA_FPS=15
+```
+
+Save the override and run `sudo systemctl restart terrarium-camera`. Overrides remain in effect after reinstalling the package.
 
 ### Log Access
 
@@ -133,7 +130,15 @@ All settings are stored in SQLite and managed via the web UI:
 
 ### Troubleshooting
 
+If the camera feed cannot connect, check that the camera service is running and listening on port 8080 on the Pi:
 
+```bash
+sudo systemctl status terrarium-camera --no-pager
+sudo journalctl -u terrarium-camera -n 100 --no-pager
+sudo ss -ltnp | grep ':8080'
+```
+
+If accessing the dashboard from another device, ensure that device can reach the Pi on port 8080.
 
 ## API / Endpoints
 
@@ -142,7 +147,8 @@ All settings are stored in SQLite and managed via the web UI:
 
 When making changes, please follow:
 - Keep documentation concise and in present tense
-- Preserve GPIO mappings and hysteresis/lockout logic
+- Do not add local relay GPIO mappings; power switching uses the Shelly Power Strip 4 Gen4
+- Preserve the 1°C temperature hysteresis
 - Test on actual Raspberry Pi hardware if possible
 - Avoid adding secrets or credentials to code examples
 

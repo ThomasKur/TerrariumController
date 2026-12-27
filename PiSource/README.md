@@ -25,7 +25,6 @@ PiSource/
 │   │   ├── SensorService.cs
 │   │   ├── RelayService.cs
 │   │   ├── SchedulerService.cs
-│   │   ├── HumidityService.cs
 │   │   ├── LoggingService.cs
 │   │   └── SettingsService.cs
 │   ├── Components/
@@ -78,7 +77,18 @@ This creates a self-contained ARM64 payload with the required .NET runtime bundl
 ```powershell
 pwsh -File PiSource/install/build-for-pi.ps1
 ```
-The script defaults to a self-contained ARM64 build for the Pi.
+The script creates a self-contained ARM64 package in `dist/terrarium-pi/` and `dist/terrarium-pi.zip`.
+
+### Install on Raspberry Pi
+
+Copy the `terrarium-pi` folder (or ZIP) to a 64-bit Raspberry Pi OS device, then run the installer from the extracted folder:
+
+```bash
+cd terrarium-pi
+sudo bash setup.sh
+```
+
+The package contains the application, camera scripts, and both systemd units. The installer installs `ffmpeg`, `python3`, and `rpicam-apps`, creates the dedicated `terrarium` service user, and enables the application and camera services. The camera service serves MJPEG to multiple viewers. The self-contained application does not require a .NET runtime on the Pi.
 
 ### Run tests
 ```bash
@@ -111,15 +121,9 @@ dotnet ef database update
 ### RelayService
 - Controls relay state transitions and logs each state change
 - Implements 1°C hysteresis logic to prevent rapid switching
-- Supports pulse execution for Relay 5 humidity behavior
 
 ### SchedulerService
 - Manages Relay 4 (daylight) on/off schedule, including overnight windows
-
-### HumidityService
-- Monitors Sensor 1 humidity against threshold
-- Triggers Relay 5 for 1 second when threshold is exceeded
-- Enforces 6-hour lockout after trigger to allow humidity recovery
 
 ### LoggingService
 - Records relay state changes with sensor values
@@ -129,7 +133,8 @@ dotnet ef database update
 
 ### ControlBackgroundService
 - Runs the control loop in the background
-- Polls sensors, applies temperature relay decisions, applies daylight scheduler, evaluates humidity lockout, writes hourly snapshots, and prunes retention
+- Polls sensors, applies temperature relay decisions, applies daylight scheduler, writes hourly snapshots, and prunes retention
+- Humidity warnings are calculated from each sensor's independently enabled minimum/maximum range and never control a relay
 
 ## Testing
 
@@ -174,7 +179,7 @@ dotnet tool install --global dotnet-ef --version 10.0.0
 ## Contributing
 
 - Keep models simple and focused on data storage
-- Services should handle business logic (hysteresis, lockouts, scheduling)
+- Services should handle business logic (hysteresis, scheduling, and humidity warning ranges)
 - Components (Razor pages) should delegate to services for state management
 - Follow async/await patterns throughout
 - Add unit tests for service logic when possible
@@ -183,7 +188,8 @@ dotnet tool install --global dotnet-ef --version 10.0.0
 
 - [x] Blazor Server app skeleton and pages
 - [x] SQLite models and persistence context
-- [x] Background control loop with hysteresis, scheduler, and humidity lockout
+- [x] Background control loop with temperature hysteresis and scheduler
+- [x] Per-sensor humidity display and configurable warning ranges without relay control
 - [x] Filterable log history and retention pruning
 - [x] Settings persistence and DB compact action
 - [x] Build and install scripts under `install/`

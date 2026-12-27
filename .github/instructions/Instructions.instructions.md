@@ -8,7 +8,7 @@ Project guardrails:
 - Prefer ASCII-only content unless the existing file already uses non-ASCII characters.
 - Be careful with GPIO pin mappings; never change relay-to-GPIO assignments without explicit user approval.
 - Assume Raspberry Pi OS environment; avoid OS-specific commands that are not portable to Raspberry Pi unless requested.
-- When editing UI behavior, preserve the 1°C hysteresis and humidity lockout logic descriptions.
+- When editing UI behavior, preserve the 1°C hysteresis description and keep humidity display/warnings informational only (no humidity relay control).
 - Keep README and user-facing text consistent with the latest committed system behavior (no promises of unimplemented features).
 - Do not add credentials, secrets, or device-specific tokens to examples.
 - When finishing, run:

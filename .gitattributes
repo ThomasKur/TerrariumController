@@ -1,0 +1,3 @@
+PiSource/install/*.sh text eol=lf
+PiSource/install/*.service text eol=lf
+PiSource/install/*.py text eol=lf

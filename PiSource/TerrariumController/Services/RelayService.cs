@@ -56,14 +56,4 @@ public sealed class RelayService : IRelayService
 
         return true;
     }
-
-    public async Task PulseRelayAsync(int relayId, TimeSpan duration, string triggerSource, CancellationToken cancellationToken = default)
-    {
-        var changed = await SetRelayStateAsync(relayId, true, triggerSource, null, null, cancellationToken).ConfigureAwait(false);
-        if (changed)
-        {
-            await Task.Delay(duration, cancellationToken).ConfigureAwait(false);
-            await SetRelayStateAsync(relayId, false, triggerSource, null, null, cancellationToken).ConfigureAwait(false);
-        }
-    }
 }

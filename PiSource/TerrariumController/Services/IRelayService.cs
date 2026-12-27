@@ -13,6 +13,4 @@ public interface IRelayService
         decimal? temperatureC,
         decimal? humidityPercent,
         CancellationToken cancellationToken = default);
-
-    Task PulseRelayAsync(int relayId, TimeSpan duration, string triggerSource, CancellationToken cancellationToken = default);
 }

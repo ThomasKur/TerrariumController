@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-CAMERA_WIDTH="${CAMERA_WIDTH:-1920}"
-CAMERA_HEIGHT="${CAMERA_HEIGHT:-1080}"
-CAMERA_FPS="${CAMERA_FPS:-15}"
+CAMERA_WIDTH="${CAMERA_WIDTH:-2304}"
+CAMERA_HEIGHT="${CAMERA_HEIGHT:-1296}"
+CAMERA_FPS="${CAMERA_FPS:-20}"
 CAMERA_PORT="${CAMERA_PORT:-8080}"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 rpicam-vid \
   --nopreview \
@@ -19,5 +20,7 @@ rpicam-vid \
   -f mjpeg \
   -i - \
   -c copy \
+  -flush_packets 1 \
   -f mpjpeg \
-  -listen 1 "http://0.0.0.0:${CAMERA_PORT}/"
+  pipe:1 \
+| python3 -u "$script_dir/camera-server.py" "$CAMERA_PORT"

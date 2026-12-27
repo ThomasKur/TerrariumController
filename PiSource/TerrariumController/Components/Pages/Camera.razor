@@ -1,0 +1,22 @@
+@page "/camera"
+@inject ICameraService CameraService
+
+<a href="/">Back to dashboard</a>
+
+@if (_streamUrl is null)
+{
+    <section class="panel"><p>Loading...</p></section>
+}
+else
+{
+    <CameraFeed StreamUrl="@_streamUrl" Expanded="true" />
+}
+
+@code {
+    private string? _streamUrl;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _streamUrl = await CameraService.GetStreamUrlAsync();
+    }
+}

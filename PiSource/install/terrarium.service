@@ -5,10 +5,10 @@ Wants=network-online.target
 
 [Service]
 WorkingDirectory=/opt/terrarium
-ExecStart=/usr/bin/dotnet /opt/terrarium/TerrariumController.dll
+ExecStart=/opt/terrarium/TerrariumController
 Restart=always
 RestartSec=5
-User=pi
+User=terrarium
 Environment=ASPNETCORE_URLS=http://0.0.0.0:5000
 Environment=DOTNET_ENVIRONMENT=Production
 

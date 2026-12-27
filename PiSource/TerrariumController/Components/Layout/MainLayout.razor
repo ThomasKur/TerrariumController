@@ -1,12 +1,15 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject IRelayService RelayService
+@inject ILogger<MainLayout> Logger
 
 <div class="shell">
     <header class="topbar">
         <div>
             <p class="eyebrow">Terrarium Controller</p>
-            <h1>Pi control dashboard</h1>
         </div>
         <nav class="navlinks" aria-label="Primary navigation">
+            <DaylightStatus RelayState="@_daylight" Inline="true" />
             <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
             <NavLink href="/settings">Settings</NavLink>
             <NavLink href="/logs">Log History</NavLink>
@@ -17,3 +20,45 @@
         @Body
     </main>
 </div>
+
+@code {
+    private LiveRelayState? _daylight;
+    private readonly CancellationTokenSource _cancellation = new();
+    private PeriodicTimer? _timer;
+
+    protected override void OnInitialized()
+    {
+        _daylight = RelayService.GetCurrentStates().FirstOrDefault(state => state.RelayId == 4);
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        _ = RefreshDaylightAsync(_cancellation.Token);
+    }
+
+    private async Task RefreshDaylightAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (_timer is not null && await _timer.WaitForNextTickAsync(cancellationToken))
+            {
+                await InvokeAsync(() =>
+                {
+                    _daylight = RelayService.GetCurrentStates().FirstOrDefault(state => state.RelayId == 4);
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+        catch (Exception error)
+        {
+            Logger.LogError(error, "Unable to refresh daylight status");
+        }
+    }
+
+    public void Dispose()
+    {
+        _cancellation.Cancel();
+        _timer?.Dispose();
+        _cancellation.Dispose();
+    }
+}

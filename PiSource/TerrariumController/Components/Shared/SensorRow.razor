@@ -21,18 +21,21 @@
         </div>
     </div>
 
-    <div class="form-row">
-        <label>Temperature threshold (@TemperatureThresholdC.ToString("0.0") C)</label>
-        <input type="range" min="10" max="45" step="0.5" value="@TemperatureThresholdC" @oninput="OnTemperatureChanged" />
-    </div>
-
-    @if (ShowHumidityThreshold)
+    @if (HumidityWarningPolicy.IsOutOfRange(
+        Sensor?.IsValid == true ? Sensor.HumidityPercent : null,
+        HumidityWarningEnabled,
+        HumidityMinPercent,
+        HumidityMaxPercent))
     {
-        <div class="form-row">
-            <label>Humidity threshold (@HumidityThresholdPercent.ToString("0.0") %)</label>
-            <input type="range" min="1" max="100" step="1" value="@HumidityThresholdPercent" @oninput="OnHumidityChanged" />
-        </div>
+        <p class="humidity-warning" role="status">
+            Humidity outside range (@HumidityMinPercent.ToString("0.#") - @HumidityMaxPercent.ToString("0.#")%)
+        </p>
     }
+
+    <div>
+        <span class="label">Temperature threshold</span>
+        <p>@TemperatureThresholdC.ToString("0.0") C</p>
+    </div>
 </article>
 
 @code {
@@ -49,34 +52,11 @@
     public decimal TemperatureThresholdC { get; set; }
 
     [Parameter]
-    public decimal HumidityThresholdPercent { get; set; }
+    public bool HumidityWarningEnabled { get; set; }
 
     [Parameter]
-    public bool ShowHumidityThreshold { get; set; }
+    public decimal HumidityMinPercent { get; set; }
 
     [Parameter]
-    public EventCallback<decimal> TemperatureThresholdChanged { get; set; }
-
-    [Parameter]
-    public EventCallback<decimal> HumidityThresholdChanged { get; set; }
-
-    private Task OnTemperatureChanged(ChangeEventArgs args)
-    {
-        if (decimal.TryParse(args.Value?.ToString(), out var value))
-        {
-            return TemperatureThresholdChanged.InvokeAsync(value);
-        }
-
-        return Task.CompletedTask;
-    }
-
-    private Task OnHumidityChanged(ChangeEventArgs args)
-    {
-        if (decimal.TryParse(args.Value?.ToString(), out var value))
-        {
-            return HumidityThresholdChanged.InvokeAsync(value);
-        }
-
-        return Task.CompletedTask;
-    }
+    public decimal HumidityMaxPercent { get; set; }
 }

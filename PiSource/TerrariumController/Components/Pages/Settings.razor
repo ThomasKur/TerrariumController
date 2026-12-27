@@ -12,6 +12,35 @@
     else
     {
         <div class="grid-2">
+            <p class="small-muted">Humidity is always displayed. Enabled warnings appear only below the minimum or above the maximum and never control a relay.</p>
+
+            <div class="form-row">
+                <label for="sensor1-name">Sensor 1 name</label>
+                <input id="sensor1-name" type="text" maxlength="@TerrariumController.Models.Settings.MaxSensorNameLength" @bind="_settings.Sensor1Name" @bind:event="oninput" />
+                <label for="sensor1-temperature-threshold">@_settings.Sensor1Name (Sensor 1) temperature threshold (@_settings.Sensor1TemperatureThresholdC.ToString("0.0") C)</label>
+                <input id="sensor1-temperature-threshold" type="range" min="10" max="45" step="0.5" @bind="_settings.Sensor1TemperatureThresholdC" @bind:event="oninput" />
+            </div>
+
+            <div class="form-row">
+                <label for="sensor2-name">Sensor 2 name</label>
+                <input id="sensor2-name" type="text" maxlength="@TerrariumController.Models.Settings.MaxSensorNameLength" @bind="_settings.Sensor2Name" @bind:event="oninput" />
+                <label for="sensor2-temperature-threshold">@_settings.Sensor2Name (Sensor 2) temperature threshold (@_settings.Sensor2TemperatureThresholdC.ToString("0.0") C)</label>
+                <input id="sensor2-temperature-threshold" type="range" min="10" max="45" step="0.5" @bind="_settings.Sensor2TemperatureThresholdC" @bind:event="oninput" />
+            </div>
+
+            <div class="form-row">
+                <label for="sensor3-name">Sensor 3 name</label>
+                <input id="sensor3-name" type="text" maxlength="@TerrariumController.Models.Settings.MaxSensorNameLength" @bind="_settings.Sensor3Name" @bind:event="oninput" />
+                <label for="sensor3-temperature-threshold">@_settings.Sensor3Name (Sensor 3) temperature threshold (@_settings.Sensor3TemperatureThresholdC.ToString("0.0") C)</label>
+                <input id="sensor3-temperature-threshold" type="range" min="10" max="45" step="0.5" @bind="_settings.Sensor3TemperatureThresholdC" @bind:event="oninput" />
+            </div>
+
+            <DaylightScheduler
+                DaylightOnMinutes="@_settings.DaylightOnMinutes"
+                DaylightOffMinutes="@_settings.DaylightOffMinutes"
+                DaylightOnChanged="@(value => _settings.DaylightOnMinutes = value)"
+                DaylightOffChanged="@(value => _settings.DaylightOffMinutes = value)" />
+
             <div class="form-row">
                 <label>Log retention months (1-24)</label>
                 <input type="number" min="1" max="24" @bind="_settings.RetentionMonths" />
@@ -27,34 +56,55 @@
                 <input type="number" min="0.1" max="5" step="0.1" @bind="_settings.HysteresisC" />
             </div>
 
-            <div class="form-row">
-                <label>Humidity pulse seconds (Relay 5)</label>
-                <input type="number" min="1" max="30" @bind="_settings.HumidityPulseSeconds" />
-            </div>
+            <fieldset class="humidity-settings">
+                <legend>@_settings.Sensor1Name (Sensor 1) humidity warning</legend>
+                <label><input type="checkbox" @bind="_settings.Sensor1HumidityWarningEnabled" /> Enable warning</label>
+                <div class="grid-2">
+                    <div class="form-row">
+                        <label>Minimum humidity (%)</label>
+                        <input type="number" min="0" max="100" step="0.1" @bind="_settings.Sensor1HumidityMinPercent" />
+                    </div>
+                    <div class="form-row">
+                        <label>Maximum humidity (%)</label>
+                        <input type="number" min="0" max="100" step="0.1" @bind="_settings.Sensor1HumidityMaxPercent" />
+                    </div>
+                </div>
+            </fieldset>
 
-            <div class="form-row">
-                <label>Humidity lockout hours</label>
-                <input type="number" min="1" max="24" @bind="_settings.HumidityLockoutHours" />
-            </div>
+            <fieldset class="humidity-settings">
+                <legend>@_settings.Sensor2Name (Sensor 2) humidity warning</legend>
+                <label><input type="checkbox" @bind="_settings.Sensor2HumidityWarningEnabled" /> Enable warning</label>
+                <div class="grid-2">
+                    <div class="form-row">
+                        <label>Minimum humidity (%)</label>
+                        <input type="number" min="0" max="100" step="0.1" @bind="_settings.Sensor2HumidityMinPercent" />
+                    </div>
+                    <div class="form-row">
+                        <label>Maximum humidity (%)</label>
+                        <input type="number" min="0" max="100" step="0.1" @bind="_settings.Sensor2HumidityMaxPercent" />
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="humidity-settings">
+                <legend>@_settings.Sensor3Name (Sensor 3) humidity warning</legend>
+                <label><input type="checkbox" @bind="_settings.Sensor3HumidityWarningEnabled" /> Enable warning</label>
+                <div class="grid-2">
+                    <div class="form-row">
+                        <label>Minimum humidity (%)</label>
+                        <input type="number" min="0" max="100" step="0.1" @bind="_settings.Sensor3HumidityMinPercent" />
+                    </div>
+                    <div class="form-row">
+                        <label>Maximum humidity (%)</label>
+                        <input type="number" min="0" max="100" step="0.1" @bind="_settings.Sensor3HumidityMaxPercent" />
+                    </div>
+                </div>
+            </fieldset>
 
             <div class="form-row">
                 <label>Camera URL</label>
                 <input type="text" @bind="_settings.CameraUrl" />
-            </div>
-
-            <div class="form-row">
-                <label>Camera width</label>
-                <input type="number" min="320" max="3840" @bind="_settings.CameraWidth" />
-            </div>
-
-            <div class="form-row">
-                <label>Camera height</label>
-                <input type="number" min="240" max="2160" @bind="_settings.CameraHeight" />
-            </div>
-
-            <div class="form-row">
-                <label>Camera fps</label>
-                <input type="number" min="1" max="60" @bind="_settings.CameraFps" />
+                <span class="small-muted">For a camera running on this server, localhost is resolved to the host used to access the dashboard.</span>
             </div>
 
             <div class="form-row">
@@ -96,6 +146,22 @@
     {
         if (_settings is null)
         {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_settings.Sensor1Name)
+            || string.IsNullOrWhiteSpace(_settings.Sensor2Name)
+            || string.IsNullOrWhiteSpace(_settings.Sensor3Name))
+        {
+            _statusMessage = "Each sensor must have a name.";
+            return;
+        }
+
+        if (_settings.Sensor1HumidityMinPercent > _settings.Sensor1HumidityMaxPercent
+            || _settings.Sensor2HumidityMinPercent > _settings.Sensor2HumidityMaxPercent
+            || _settings.Sensor3HumidityMinPercent > _settings.Sensor3HumidityMaxPercent)
+        {
+            _statusMessage = "Each humidity minimum must be less than or equal to its maximum.";
             return;
         }
 

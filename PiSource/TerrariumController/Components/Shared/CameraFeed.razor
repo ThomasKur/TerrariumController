@@ -1,3 +1,5 @@
+@inject NavigationManager Navigation
+
 <article class="panel">
     <header class="sensor-head">
         <h3>Camera Feed</h3>
@@ -7,13 +9,49 @@
     {
         <p class="small-muted">No camera URL configured.</p>
     }
+    else if (Expanded)
+    {
+        <div class="camera-zoom-controls">
+            <label for="camera-zoom">Zoom: @(_zoomPercent)%</label>
+            <input id="camera-zoom" type="range" min="100" max="400" step="25" @bind="_zoomPercent" @bind:event="oninput" />
+            <button type="button" @onclick="ResetZoom">Reset</button>
+        </div>
+        <div class="camera-viewport" tabindex="0" aria-label="Zoomed camera feed; scroll to view the image">
+            <img class="camera-large" style="width: @(_zoomPercent)%" src="@BrowserStreamUrl" alt="Terrarium camera stream" />
+        </div>
+    }
     else
     {
-        <img class="camera-feed" src="@StreamUrl" alt="Terrarium camera stream" />
+        <a href="/camera" aria-label="Open camera in a larger view">
+            <img class="camera-feed" src="@BrowserStreamUrl" alt="Terrarium camera stream" />
+        </a>
     }
 </article>
 
 @code {
     [Parameter]
     public string StreamUrl { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool Expanded { get; set; }
+
+    private int _zoomPercent = 100;
+
+    private void ResetZoom() => _zoomPercent = 100;
+
+    private string BrowserStreamUrl
+    {
+        get
+        {
+            if (Uri.TryCreate(StreamUrl, UriKind.Absolute, out var streamUri)
+                && (streamUri.Scheme == Uri.UriSchemeHttp || streamUri.Scheme == Uri.UriSchemeHttps)
+                && streamUri.IsLoopback)
+            {
+                var applicationUri = new Uri(Navigation.BaseUri);
+                return new UriBuilder(streamUri) { Host = applicationUri.Host }.Uri.ToString();
+            }
+
+            return StreamUrl;
+        }
+    }
 }

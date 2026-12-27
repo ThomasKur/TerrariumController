@@ -27,7 +27,6 @@ public sealed class ControlBackgroundService : BackgroundService
                 var sensorService = scope.ServiceProvider.GetRequiredService<ISensorService>();
                 var relayService = scope.ServiceProvider.GetRequiredService<IRelayService>();
                 var schedulerService = scope.ServiceProvider.GetRequiredService<ISchedulerService>();
-                var humidityService = scope.ServiceProvider.GetRequiredService<IHumidityService>();
                 var loggingService = scope.ServiceProvider.GetRequiredService<ILoggingService>();
 
                 var settings = await settingsService.GetAsync(stoppingToken).ConfigureAwait(false);
@@ -38,9 +37,6 @@ public sealed class ControlBackgroundService : BackgroundService
 
                 var relay4On = schedulerService.ShouldDaylightRelayBeOn(settings, DateTime.Now);
                 await relayService.SetRelayStateAsync(4, relay4On, "daylight-scheduler", null, null, stoppingToken).ConfigureAwait(false);
-
-                var sensor1 = sensors.SingleOrDefault(item => item.SensorId == 1);
-                await humidityService.EvaluateAsync(settings, sensor1, stoppingToken).ConfigureAwait(false);
 
                 var currentHour = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, DateTime.UtcNow.Hour, 0, 0, DateTimeKind.Utc);
                 if (_lastHourlySnapshotUtc != currentHour)

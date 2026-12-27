@@ -2,16 +2,14 @@
     <h3>Daylight Scheduler (Relay 4)</h3>
 
     <div class="form-row">
-        <label>On time</label>
-        <input type="time" value="@OnTime" @onchange="OnOnTimeChanged" />
+        <label for="daylight-on-time">On time</label>
+        <input id="daylight-on-time" type="time" value="@OnTime" @onchange="OnOnTimeChanged" />
     </div>
 
     <div class="form-row">
-        <label>Off time</label>
-        <input type="time" value="@OffTime" @onchange="OnOffTimeChanged" />
+        <label for="daylight-off-time">Off time</label>
+        <input id="daylight-off-time" type="time" value="@OffTime" @onchange="OnOffTimeChanged" />
     </div>
-
-    <p class="small-muted">Current relay state: @(RelayState?.IsOn == true ? "On" : "Off")</p>
 </article>
 
 @code {
@@ -20,9 +18,6 @@
 
     [Parameter]
     public int DaylightOffMinutes { get; set; }
-
-    [Parameter]
-    public LiveRelayState? RelayState { get; set; }
 
     [Parameter]
     public EventCallback<int> DaylightOnChanged { get; set; }

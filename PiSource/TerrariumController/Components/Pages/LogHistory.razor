@@ -1,5 +1,6 @@
 @page "/logs"
 @inject ILoggingService LoggingService
+@inject ISettingsService SettingsService
 
 <section class="panel">
     <p class="eyebrow">Log History</p>
@@ -23,7 +24,6 @@
                 <option value="2">Relay 2</option>
                 <option value="3">Relay 3</option>
                 <option value="4">Relay 4</option>
-                <option value="5">Relay 5</option>
                 <option value="6">Relay 6</option>
             </select>
         </div>
@@ -32,9 +32,9 @@
             <label>Sensor</label>
             <select @bind="_sensorFilter">
                 <option value="0">All</option>
-                <option value="1">Sensor 1</option>
-                <option value="2">Sensor 2</option>
-                <option value="3">Sensor 3</option>
+                <option value="1">@_settings.Sensor1Name (Sensor 1)</option>
+                <option value="2">@_settings.Sensor2Name (Sensor 2)</option>
+                <option value="3">@_settings.Sensor3Name (Sensor 3)</option>
             </select>
         </div>
     </div>
@@ -74,6 +74,7 @@
 </section>
 
 @code {
+    private TerrariumController.Models.Settings _settings = new();
     private IReadOnlyList<LogEntry> _entries = Array.Empty<LogEntry>();
     private string _entryType = string.Empty;
     private int _relayFilter;
@@ -84,6 +85,7 @@
 
     protected override async Task OnInitializedAsync()
     {
+        _settings = await SettingsService.GetAsync();
         await LoadAsync();
     }
 

@@ -1,0 +1,180 @@
+@using System.Globalization
+@using System.Text
+@implements IDisposable
+@inject ILoggingService LoggingService
+@inject ILogger<TemperatureHistory> Logger
+
+<article class="panel temperature-history">
+    <h3>Temperature history</h3>
+    <p class="small-muted chart-period">Hourly snapshots, last 3 days</p>
+    @if (_error is not null)
+    {
+        <p role="alert">@_error</p>
+    }
+    else if (!_loaded)
+    {
+        <p class="small-muted">Loading...</p>
+    }
+    else if (!HasTemperatures)
+    {
+        <p class="small-muted">No temperature snapshots available.</p>
+    }
+    else
+    {
+        <svg class="temperature-chart" viewBox="0 0 600 230" role="img"
+             aria-label="Hourly temperature history for the last three days">
+            <line x1="52" y1="12" x2="52" y2="200" class="chart-axis" />
+            <line x1="52" y1="200" x2="590" y2="200" class="chart-axis" />
+            <text x="46" y="17" text-anchor="end">@FormatTemperature(MaxTemperature)</text>
+            <text x="46" y="203" text-anchor="end">@FormatTemperature(MinTemperature)</text>
+            <text x="52" y="222" text-anchor="start">@FormatTime(_fromUtc)</text>
+            <text x="321" y="222" text-anchor="middle">@FormatTime(_fromUtc.AddHours(36))</text>
+            <text x="590" y="222" text-anchor="end">@FormatTime(_toUtc)</text>
+            @for (var sensor = 1; sensor <= 3; sensor++)
+            {
+                var sensorId = sensor;
+                <path class="@($"chart-line chart-sensor-{sensorId}")" d="@BuildPath(sensorId)" />
+                @foreach (var point in Points(sensorId).Where(point => !double.IsNaN(point.X)))
+                {
+                    <circle class="@($"chart-point chart-sensor-{sensorId}")" cx="@Number(point.X)" cy="@Number(point.Y)" r="2.5" />
+                }
+            }
+        </svg>
+        <div class="chart-legend">
+            <span class="chart-sensor-1">@Sensor1Name</span>
+            <span class="chart-sensor-2">@Sensor2Name</span>
+            <span class="chart-sensor-3">@Sensor3Name</span>
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter] public string Sensor1Name { get; set; } = string.Empty;
+    [Parameter] public string Sensor2Name { get; set; } = string.Empty;
+    [Parameter] public string Sensor3Name { get; set; } = string.Empty;
+
+    private readonly CancellationTokenSource _cancellation = new();
+    private IReadOnlyList<TemperatureSnapshot> _snapshots = Array.Empty<TemperatureSnapshot>();
+    private DateTime _fromUtc;
+    private DateTime _toUtc;
+    private PeriodicTimer? _timer;
+    private bool _loaded;
+    private string? _error;
+
+    private IEnumerable<decimal> Values => _snapshots
+        .SelectMany(snapshot => new[] { snapshot.Sensor1, snapshot.Sensor2, snapshot.Sensor3 })
+        .Where(value => value.HasValue)
+        .Select(value => value!.Value);
+    private bool HasTemperatures => Values.Any();
+    private decimal MinTemperature => decimal.Floor(Values.Min()) - 1m;
+    private decimal MaxTemperature => decimal.Ceiling(Values.Max()) + 1m;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync(_cancellation.Token);
+        _timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+        _ = RefreshAsync(_cancellation.Token);
+    }
+
+    private async Task RefreshAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (_timer is not null && await _timer.WaitForNextTickAsync(cancellationToken))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await LoadAsync(cancellationToken);
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+        }
+    }
+
+    private async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var toUtc = DateTime.UtcNow;
+            var fromUtc = toUtc.AddDays(-3);
+            var snapshots = await LoggingService.GetTemperatureSnapshotsAsync(fromUtc, toUtc, cancellationToken);
+            _fromUtc = fromUtc;
+            _toUtc = toUtc;
+            _snapshots = snapshots;
+            _error = null;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception error)
+        {
+            Logger.LogError(error, "Unable to load temperature history");
+            _error = "Unable to load temperature history.";
+        }
+        finally
+        {
+            _loaded = true;
+        }
+    }
+
+    private IEnumerable<(double X, double Y, DateTime Time)> Points(int sensorId)
+    {
+        var minimum = MinTemperature;
+        var range = MaxTemperature - minimum;
+        foreach (var snapshot in _snapshots)
+        {
+            var value = sensorId switch
+            {
+                1 => snapshot.Sensor1,
+                2 => snapshot.Sensor2,
+                _ => snapshot.Sensor3
+            };
+            if (value.HasValue)
+            {
+                yield return (
+                    52 + (snapshot.TimestampUtc - _fromUtc).TotalHours / 72 * 538,
+                    200 - (double)((value.Value - minimum) / range) * 188,
+                    snapshot.TimestampUtc);
+            }
+            else
+            {
+                yield return (double.NaN, double.NaN, snapshot.TimestampUtc);
+            }
+        }
+    }
+
+    private string BuildPath(int sensorId)
+    {
+        var path = new StringBuilder();
+        DateTime? previous = null;
+        foreach (var point in Points(sensorId))
+        {
+            if (double.IsNaN(point.X))
+            {
+                previous = null;
+                continue;
+            }
+
+            var command = previous.HasValue && point.Time - previous.Value <= TimeSpan.FromMinutes(90) ? 'L' : 'M';
+            path.Append(command).Append(Number(point.X)).Append(' ').Append(Number(point.Y)).Append(' ');
+            previous = point.Time;
+        }
+
+        return path.ToString();
+    }
+
+    private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private static string FormatTemperature(decimal value) => value.ToString("0.#", CultureInfo.InvariantCulture) + " C";
+    private static string FormatTime(DateTime utc) => utc.ToLocalTime().ToString("dd.MM HH:mm", CultureInfo.InvariantCulture);
+
+    public void Dispose()
+    {
+        _cancellation.Cancel();
+        _timer?.Dispose();
+        _cancellation.Dispose();
+    }
+}

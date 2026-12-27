@@ -18,8 +18,6 @@ public sealed class AppDbContext : DbContext
 
     public DbSet<Settings> Settings => Set<Settings>();
 
-    public DbSet<HumidityLockoutState> HumidityLockoutStates => Set<HumidityLockoutState>();
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<SensorReading>(entity =>
@@ -44,16 +42,14 @@ public sealed class AppDbContext : DbContext
         {
             entity.HasKey(item => item.Id);
             entity.Property(item => item.CameraUrl).HasMaxLength(256);
+            entity.Property(item => item.Sensor1Name).HasMaxLength(Models.Settings.MaxSensorNameLength);
+            entity.Property(item => item.Sensor2Name).HasMaxLength(Models.Settings.MaxSensorNameLength);
+            entity.Property(item => item.Sensor3Name).HasMaxLength(Models.Settings.MaxSensorNameLength);
             entity.HasData(new Settings
             {
                 Id = 1
             });
         });
 
-        modelBuilder.Entity<HumidityLockoutState>(entity =>
-        {
-            entity.HasKey(item => item.Id);
-            entity.HasIndex(item => item.SensorId).IsUnique();
-        });
     }
 }
