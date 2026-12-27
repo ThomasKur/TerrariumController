@@ -21,15 +21,15 @@
     }
     else
     {
-        <svg class="temperature-chart" viewBox="0 0 600 230" role="img"
+        <svg class="temperature-chart" viewBox="0 0 600 300" role="img"
              aria-label="Hourly temperature history for the last three days">
-            <line x1="52" y1="12" x2="52" y2="200" class="chart-axis" />
-            <line x1="52" y1="200" x2="590" y2="200" class="chart-axis" />
+            <line x1="52" y1="12" x2="52" y2="270" class="chart-axis" />
+            <line x1="52" y1="270" x2="590" y2="270" class="chart-axis" />
             <text x="46" y="17" text-anchor="end">@FormatTemperature(MaxTemperature)</text>
-            <text x="46" y="203" text-anchor="end">@FormatTemperature(MinTemperature)</text>
-            <text x="52" y="222" text-anchor="start">@FormatTime(_fromUtc)</text>
-            <text x="321" y="222" text-anchor="middle">@FormatTime(_fromUtc.AddHours(36))</text>
-            <text x="590" y="222" text-anchor="end">@FormatTime(_toUtc)</text>
+            <text x="46" y="273" text-anchor="end">@FormatTemperature(MinTemperature)</text>
+            <text x="52" y="292" text-anchor="start">@FormatTime(_fromUtc)</text>
+            <text x="321" y="292" text-anchor="middle">@FormatTime(_fromUtc.AddHours(36))</text>
+            <text x="590" y="292" text-anchor="end">@FormatTime(_toUtc)</text>
             @for (var sensor = 1; sensor <= 3; sensor++)
             {
                 var sensorId = sensor;
@@ -137,7 +137,7 @@
             {
                 yield return (
                     52 + (snapshot.TimestampUtc - _fromUtc).TotalHours / 72 * 538,
-                    200 - (double)((value.Value - minimum) / range) * 188,
+                    270 - (double)((value.Value - minimum) / range) * 258,
                     snapshot.TimestampUtc);
             }
             else

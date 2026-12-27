@@ -6,7 +6,7 @@ The control panel presents two rows of controls:
 
 - Row 1: per-sensor live temperature, humidity, relay state, and the saved temperature threshold. Configure thresholds on the Settings page. Enabled humidity warnings appear when the reading is outside that sensor's configured range.
 - Navigation: daylight status (sun when Relay 4 is on, moon when it is off). Configure daylight on/off times on the Settings page.
-- Row 2: a chart of hourly temperature snapshots from the last 72 hours and a live camera feed. Missing readings leave gaps in the chart. Select the feed for a larger camera view with digital zoom and scrolling.
+- Row 2: a chart of hourly temperature snapshots from the last 72 hours and a live camera feed. Missing readings leave gaps in the chart. The preview fills its frame and may crop the image edges; select it for the full camera view with digital zoom and scrolling.
 
 ## Logging
 

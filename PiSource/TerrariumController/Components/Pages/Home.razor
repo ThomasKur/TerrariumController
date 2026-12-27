@@ -11,42 +11,44 @@
 }
 else
 {
-    <section class="grid-3 dashboard-sensors">
-        <SensorRow
-            Title="@($"{_settings.Sensor1Name}")"
-            Sensor="@GetSensor(1)"
-            RelayState="@GetRelay(1)"
-            TemperatureThresholdC="@_settings.Sensor1TemperatureThresholdC"
-            HumidityWarningEnabled="@_settings.Sensor1HumidityWarningEnabled"
-            HumidityMinPercent="@_settings.Sensor1HumidityMinPercent"
-            HumidityMaxPercent="@_settings.Sensor1HumidityMaxPercent" />
+    <div class="dashboard">
+        <section class="grid-3 dashboard-sensors">
+            <SensorRow
+                Title="@($"{_settings.Sensor1Name}")"
+                Sensor="@GetSensor(1)"
+                RelayState="@GetRelay(1)"
+                TemperatureThresholdC="@_settings.Sensor1TemperatureThresholdC"
+                HumidityWarningEnabled="@_settings.Sensor1HumidityWarningEnabled"
+                HumidityMinPercent="@_settings.Sensor1HumidityMinPercent"
+                HumidityMaxPercent="@_settings.Sensor1HumidityMaxPercent" />
 
-        <SensorRow
-            Title="@($"{_settings.Sensor2Name}")"
-            Sensor="@GetSensor(2)"
-            RelayState="@GetRelay(2)"
-            TemperatureThresholdC="@_settings.Sensor2TemperatureThresholdC"
-            HumidityWarningEnabled="@_settings.Sensor2HumidityWarningEnabled"
-            HumidityMinPercent="@_settings.Sensor2HumidityMinPercent"
-            HumidityMaxPercent="@_settings.Sensor2HumidityMaxPercent" />
+            <SensorRow
+                Title="@($"{_settings.Sensor2Name}")"
+                Sensor="@GetSensor(2)"
+                RelayState="@GetRelay(2)"
+                TemperatureThresholdC="@_settings.Sensor2TemperatureThresholdC"
+                HumidityWarningEnabled="@_settings.Sensor2HumidityWarningEnabled"
+                HumidityMinPercent="@_settings.Sensor2HumidityMinPercent"
+                HumidityMaxPercent="@_settings.Sensor2HumidityMaxPercent" />
 
-        <SensorRow
-            Title="@($"{_settings.Sensor3Name}")"
-            Sensor="@GetSensor(3)"
-            RelayState="@GetRelay(3)"
-            TemperatureThresholdC="@_settings.Sensor3TemperatureThresholdC"
-            HumidityWarningEnabled="@_settings.Sensor3HumidityWarningEnabled"
-            HumidityMinPercent="@_settings.Sensor3HumidityMinPercent"
-            HumidityMaxPercent="@_settings.Sensor3HumidityMaxPercent" />
-    </section>
+            <SensorRow
+                Title="@($"{_settings.Sensor3Name}")"
+                Sensor="@GetSensor(3)"
+                RelayState="@GetRelay(3)"
+                TemperatureThresholdC="@_settings.Sensor3TemperatureThresholdC"
+                HumidityWarningEnabled="@_settings.Sensor3HumidityWarningEnabled"
+                HumidityMinPercent="@_settings.Sensor3HumidityMinPercent"
+                HumidityMaxPercent="@_settings.Sensor3HumidityMaxPercent" />
+        </section>
 
-    <section class="grid dashboard-controls">
-        <TemperatureHistory Sensor1Name="@_settings.Sensor1Name"
-                            Sensor2Name="@_settings.Sensor2Name"
-                            Sensor3Name="@_settings.Sensor3Name" />
-        <CameraFeed StreamUrl="@_cameraStreamUrl" />
-    </section>
-    <p class="small-muted dashboard-refresh">Last refresh: @_lastRefreshLocal.ToString("yyyy-MM-dd HH:mm:ss")</p>
+        <section class="grid dashboard-controls">
+            <TemperatureHistory Sensor1Name="@_settings.Sensor1Name"
+                                Sensor2Name="@_settings.Sensor2Name"
+                                Sensor3Name="@_settings.Sensor3Name" />
+            <CameraFeed StreamUrl="@_cameraStreamUrl" />
+        </section>
+        <p class="small-muted dashboard-refresh">Last refresh: @_lastRefreshLocal.ToString("yyyy-MM-dd HH:mm:ss")</p>
+    </div>
 }
 
 @code {
